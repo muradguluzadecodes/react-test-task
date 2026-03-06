@@ -4,6 +4,7 @@ import Menu, { Item as MenuItem } from 'rc-menu';
 import Dropdown from 'rc-dropdown';
 import clsx from 'clsx';
 import debounce from 'lodash/debounce';
+import { useLocation } from 'react-router-dom';
 
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { StatusBlock } from '@/shared/ui/StatusBlock/StatusBlock';
@@ -11,15 +12,47 @@ import { loadRecipes, recipesActions, selectVisibleRecipes } from './recipesSlic
 
 import styles from './RecipesPage.module.scss';
 import 'rc-menu/assets/index.css';
+import { useRecipes } from '../../app/queries';
 
 export function RecipesPage() {
   const dispatch = useAppDispatch();
-  const { status, error, page, pageSize, total, query } = useAppSelector((s) => s.recipes);
+  const { status, error,  total,  } = useAppSelector((s) => s.recipes);
   const items = useAppSelector(selectVisibleRecipes);
 
-  useEffect(() => {
-    dispatch(loadRecipes());
-  }, [dispatch, page, pageSize]);
+   const { search } = useLocation();
+  const params = new URLSearchParams(search);
+
+
+  // total 30
+  const DEFAULT_LIMIT = 10;
+  const DEFAULT_PAGE = 1;
+
+  const page = params.get('page') || DEFAULT_PAGE;
+  
+
+  const limit = params.get('limit') || DEFAULT_LIMIT;
+  const skip = params.get('skip') || DEFAULT_LIMIT * DEFAULT_PAGE;
+  const query = params.get('q');
+
+  
+
+  
+
+
+
+  const {data: recipes, isLoading} = useRecipes({
+    limit,
+    query,
+  })
+
+
+  
+
+  console.log("DATA", recipes)
+
+  // useEffect(() => {
+  //   dispatch(loadRecipes());
+  // }, [dispatch, page, pageSize]);
 
   // NOTE: debouncedSetQuery is here, but re-fetch and URL sync are intentionally left as interview challenges.
   const debouncedSetQuery = useMemo(
@@ -29,7 +62,7 @@ export function RecipesPage() {
 
   useEffect(() => () => debouncedSetQuery.cancel(), [debouncedSetQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  // const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const sortMenu = (
     <Menu
@@ -87,7 +120,7 @@ export function RecipesPage() {
       {status === 'succeeded' && items.length > 0 && (
         <>
           <ul className={styles.grid}>
-            {items.map((r) => (
+            {recipes?.map((r) => (
               <li key={r.id} className={clsx(styles.card)}>
                 <Link to={`/recipes/${r.id}`} className={styles.cardLink}>
                   <img className={styles.image} src={r.image} alt={r.name} loading="lazy" />

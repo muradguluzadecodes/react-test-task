@@ -13,7 +13,7 @@ export type RecipesListResponse = {
   limit: number;
 };
 
-export async function getRecipes(params: { limit: number; skip: number }) {
+export async function getRecipes(params: { pageSize: number; page: number; query: string; limit: number; skip: number }) {
   const res = await http.get<RecipesListResponse>('/recipes', { params });
   return res.data;
 }
